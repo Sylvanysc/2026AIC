@@ -1,7 +1,7 @@
 import runpy
 from pathlib import Path
 
-from aic_uav.labels import CLASS_NAMES, CLASS_WEIGHTS
+from aic_uav.labels import CLASS_NAMES
 
 CONFIG = Path(__file__).parents[1] / "configs" / "segformer_b4_aic.py"
 
@@ -17,7 +17,8 @@ def test_segformer_b4_model_and_loss_contract() -> None:
         "mit_b4_20220624-d588d980.pth"
     )
     assert model["decode_head"]["num_classes"] == len(CLASS_NAMES) == 8
-    assert losses[0]["class_weight"] == list(CLASS_WEIGHTS)
+    assert losses[0].get("class_weight") is None
+    assert losses[0]["avg_non_ignore"] is True
     assert losses[1]["type"] == "LovaszLoss"
     assert losses[1]["loss_weight"] == 0.5
     assert model["test_cfg"] == {"mode": "whole"}

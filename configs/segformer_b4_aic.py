@@ -25,7 +25,6 @@ palette = [
     [255, 255, 255],
 ]
 metainfo = dict(classes=classes, palette=palette)
-class_weights = [0.4215, 0.5218, 0.7469, 0.8894, 1.6470, 0.4158, 0.8370, 2.5206]
 
 data_preprocessor = dict(
     type="SegDataPreProcessor",
@@ -74,7 +73,6 @@ model = dict(
             dict(
                 type="CrossEntropyLoss",
                 use_sigmoid=False,
-                class_weight=class_weights,
                 avg_non_ignore=True,
                 loss_weight=1.0,
             ),
