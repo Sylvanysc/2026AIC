@@ -1,0 +1,48 @@
+import runpy
+from pathlib import Path
+
+from aic_uav.labels import CLASS_NAMES, CLASS_WEIGHTS
+
+CONFIG = Path(__file__).parents[1] / "configs" / "segformer_b4_aic.py"
+
+
+def test_segformer_b4_model_and_loss_contract() -> None:
+    cfg = runpy.run_path(CONFIG)
+    model = cfg["model"]
+    losses = model["decode_head"]["loss_decode"]
+
+    assert model["backbone"]["embed_dims"] == 64
+    assert model["backbone"]["num_layers"] == [3, 8, 27, 3]
+    assert model["backbone"]["init_cfg"]["checkpoint"].endswith(
+        "mit_b4_20220624-d588d980.pth"
+    )
+    assert model["decode_head"]["num_classes"] == len(CLASS_NAMES) == 8
+    assert losses[0]["class_weight"] == list(CLASS_WEIGHTS)
+    assert losses[1]["type"] == "LovaszLoss"
+    assert losses[1]["loss_weight"] == 0.5
+    assert model["test_cfg"] == {"mode": "whole"}
+
+
+def test_config_preserves_label_and_optimization_contract() -> None:
+    cfg = runpy.run_path(CONFIG)
+
+    assert cfg["crop_size"] == (1024, 1024)
+    assert cfg["train_dataloader"]["dataset"]["reduce_zero_label"] is True
+    assert cfg["val_dataloader"]["dataset"]["reduce_zero_label"] is True
+    assert cfg["optim_wrapper"]["type"] == "AmpOptimWrapper"
+    assert cfg["optim_wrapper"]["accumulative_counts"] == 4
+    assert cfg["train_cfg"]["max_iters"] == 120_000
+    assert cfg["train_cfg"]["val_interval"] == 2_000
+    assert cfg["val_evaluator"]["iou_metrics"] == ["mIoU"]
+
+
+def test_config_uses_fixed_server_defaults_and_split_lists() -> None:
+    cfg = runpy.run_path(CONFIG)
+    train = cfg["train_dataloader"]["dataset"]
+    val = cfg["val_dataloader"]["dataset"]
+
+    assert cfg["data_root"] == "/root/autodl-tmp/aic_data"
+    assert cfg["work_dir"] == "/root/autodl-tmp/aic_work_dirs/segformer_b4"
+    assert train["ann_file"] == "splits/train.txt"
+    assert val["ann_file"] == "splits/val.txt"
+    assert train["img_suffix"] == train["seg_map_suffix"] == ".png"
