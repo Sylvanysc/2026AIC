@@ -9,6 +9,9 @@
 *.pt
 *.ckpt
 *.zip
+*.pem
+*.key
+.netrc
 
 data/
 work_dirs/

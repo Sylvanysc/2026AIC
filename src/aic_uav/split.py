@@ -57,6 +57,78 @@ def _write_checked_split(
     return SplitSummary(train_names, val_names, train_file, val_file)
 
 
+def _read_names(path: Path) -> tuple[str, ...]:
+    if not path.is_file():
+        raise FileNotFoundError(f"split file not found: {path}")
+    names = tuple(line.strip() for line in path.read_text(encoding="utf-8").splitlines())
+    if not names or any(not name for name in names):
+        raise ValueError(f"{path}: split must contain non-empty stems")
+    if len(names) != len(set(names)):
+        raise ValueError(f"{path}: duplicate split names")
+    if any(Path(name).name != name or Path(name).suffix for name in names):
+        raise ValueError(f"{path}: split entries must be filename stems")
+    return names
+
+
+def _dataset_stems(data_root: Path) -> set[str]:
+    sets: list[set[str]] = []
+    for folder in (data_root / "images", data_root / "masks"):
+        if not folder.is_dir():
+            raise FileNotFoundError(f"directory not found: {folder}")
+        paths = tuple(folder.iterdir())
+        if not paths or any(
+            not path.is_file() or path.suffix.lower() != ".png" for path in paths
+        ):
+            raise ValueError(f"{folder}: expected only PNG files")
+        sets.append({path.stem for path in paths})
+    if sets[0] != sets[1]:
+        raise ValueError(f"{data_root}: image and mask filename sets differ")
+    return sets[0]
+
+
+def _read_groups(path: Path, expected: set[str]) -> dict[str, str]:
+    rows = [line.split(maxsplit=1) for line in path.read_text(encoding="utf-8").splitlines()]
+    if not rows or any(len(row) != 2 for row in rows):
+        raise ValueError(f"{path}: expected '<stem> <source_group>' per line")
+    groups = {name: group for name, group in rows}
+    if len(groups) != len(rows):
+        raise ValueError(f"{path}: duplicate group mapping names")
+    if groups.keys() != expected:
+        raise ValueError(f"{path}: group mapping has missing or unknown names")
+    return groups
+
+
+def validate_split(
+    data_root: str | Path,
+    split_dir: str | Path,
+    *,
+    groups_file: str | Path | None = None,
+) -> SplitSummary:
+    """Validate the shared split without generating or changing it."""
+    data_root = Path(data_root)
+    split_dir = Path(split_dir)
+    train_file = split_dir / "train.txt"
+    val_file = split_dir / "val.txt"
+    train_names = _read_names(train_file)
+    val_names = _read_names(val_file)
+    train_set, val_set = set(train_names), set(val_names)
+    if train_set & val_set:
+        raise ValueError(f"{split_dir}: train and val overlap")
+    dataset_names = _dataset_stems(data_root)
+    if train_set | val_set != dataset_names:
+        raise ValueError(f"{split_dir}: split has missing or unknown names")
+    if groups_file is not None:
+        groups_file = Path(groups_file)
+        if not groups_file.is_file():
+            raise FileNotFoundError(f"groups file not found: {groups_file}")
+        groups = _read_groups(groups_file, dataset_names)
+        train_groups = {groups[name] for name in train_names}
+        val_groups = {groups[name] for name in val_names}
+        if train_groups & val_groups:
+            raise ValueError(f"{split_dir}: source groups cross train and val")
+    return SplitSummary(train_names, val_names, train_file, val_file)
+
+
 def make_split(
     data_root: str | Path,
     output_dir: str | Path,

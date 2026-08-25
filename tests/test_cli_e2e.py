@@ -10,7 +10,7 @@ from aic_uav.cli import main
 
 TESTED_COMMANDS = {
     "validate-data",
-    "make-split",
+    "validate-split",
     "train",
     "predict",
     "validate-submission",
@@ -61,11 +61,13 @@ def test_cli_runs_cpu_data_to_submission_workflow(
                 str(split_dir),
                 "--val-ratio",
                 str(1 / 3),
+                "--allow-ungrouped",
             ]
         )
         == 0
     )
     assert (split_dir / "train.txt").is_file()
+    assert main(["validate-split", str(training_tree), str(split_dir)]) == 0
 
     config = tmp_path / "config.py"
     checkpoint = tmp_path / "model.pth"
@@ -153,9 +155,69 @@ def test_train_subcommand_merges_options_and_calls_runner(
     )
     assert trained == [{"work_dir": "/tmp/aic-work", "resume": True}]
 
+    assert (
+        main(
+            [
+                "train",
+                str(config_path),
+                "--work-dir",
+                "/tmp/aic-smoke",
+                "--smoke-iters",
+                "10",
+            ]
+        )
+        == 0
+    )
+    assert trained[1] == {
+        "work_dir": "/tmp/aic-smoke",
+        "train_cfg.max_iters": 10,
+        "train_cfg.val_interval": 10,
+        "default_hooks.checkpoint.interval": 10,
+    }
+
+
+@pytest.mark.parametrize("iterations", [4, 21])
+def test_train_subcommand_rejects_smoke_count_outside_rule_range(
+    tmp_path: Path,
+    iterations: int,
+    capsys,
+) -> None:
+    config = tmp_path / "config.py"
+    config.touch()
+
+    with pytest.raises(SystemExit) as error:
+        main(["train", str(config), "--smoke-iters", str(iterations)])
+
+    assert error.value.code == 2
+    assert "between 5 and 20" in capsys.readouterr().err
+
+
+def test_train_subcommand_requires_separate_smoke_work_dir(
+    tmp_path: Path,
+    capsys,
+) -> None:
+    config = tmp_path / "config.py"
+    config.touch()
+
+    with pytest.raises(SystemExit) as error:
+        main(["train", str(config), "--smoke-iters", "5"])
+
+    assert error.value.code == 2
+    assert "--work-dir is required" in capsys.readouterr().err
+
 
 def test_cli_turns_expected_validation_failure_into_usage_error(tmp_path: Path) -> None:
     with pytest.raises(SystemExit) as error:
         main(["make-split", str(tmp_path / "missing"), str(tmp_path / "out")])
+
+    assert error.value.code == 2
+
+
+def test_cli_requires_explicit_acknowledgement_for_ungrouped_split(
+    training_tree: Path,
+    tmp_path: Path,
+) -> None:
+    with pytest.raises(SystemExit) as error:
+        main(["make-split", str(training_tree), str(tmp_path / "out")])
 
     assert error.value.code == 2
