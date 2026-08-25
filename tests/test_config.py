@@ -1,9 +1,11 @@
 import runpy
+import tomllib
 from pathlib import Path
 
 from aic_uav.labels import CLASS_NAMES
 
 CONFIG = Path(__file__).parents[1] / "configs" / "segformer_b4_aic.py"
+PYPROJECT = Path(__file__).parents[1] / "pyproject.toml"
 
 
 def test_segformer_b4_model_and_loss_contract() -> None:
@@ -55,3 +57,11 @@ def test_config_keeps_only_best_and_latest_periodic_checkpoint() -> None:
 
     assert checkpoint["save_best"] == "mIoU"
     assert checkpoint["max_keep_ckpts"] == 1
+
+
+def test_framework_extra_installs_mmcv_compiled_ops() -> None:
+    metadata = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))
+    framework = metadata["project"]["optional-dependencies"]["framework"]
+
+    assert "mmcv==2.1.0" in framework
+    assert all(not requirement.startswith("mmcv-lite") for requirement in framework)

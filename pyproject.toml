@@ -19,7 +19,7 @@ test = [
   "ruff>=0.12,<1",
 ]
 framework = [
-  "mmcv-lite==2.1.0",
+  "mmcv==2.1.0",
   "mmengine==0.10.7",
   "mmsegmentation==1.2.2",
   "torch==2.8.0",
