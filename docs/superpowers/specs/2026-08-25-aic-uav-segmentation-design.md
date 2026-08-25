@@ -215,4 +215,3 @@ README 只描述被测试覆盖的本项目命令，不将预期性能写成实�
 - MMSegmentation 1.2.2 推理接口：<https://github.com/open-mmlab/mmsegmentation/blob/v1.2.2/mmseg/apis/inference.py>
 - MMSegmentation 1.2.2 SegFormer-B4 1024 配置：<https://github.com/open-mmlab/mmsegmentation/blob/v1.2.2/configs/segformer/segformer_mit-b4_8xb1-160k_cityscapes-1024x1024.py>
 - MMEngine 优化器封装：<https://mmengine.readthedocs.io/en/latest/tutorials/optim_wrapper.html>
-

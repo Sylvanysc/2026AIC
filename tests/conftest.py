@@ -37,4 +37,3 @@ def test_images(tmp_path: Path) -> Path:
     save_rgb(root / "test1_1.png")
     save_rgb(root / "test1_2.png")
     return root
-
