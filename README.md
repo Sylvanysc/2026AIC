@@ -4,9 +4,9 @@
 
 ## 证据状态
 
-- 已在本地 CPU 合成数据上验证：标签映射、坏数据拒绝、划分校验、预测 PNG、提交 ZIP、训练启动调用和完整 CLI 流程。
+- 已在本地通过 52 项测试：标签映射、坏数据拒绝、划分校验、预测 PNG、提交 ZIP、训练启动调用和完整 CLI 流程。
 - 已通过服务器只读盘点确认：目标 OpenMMLab 版本、RTX 4090、6996 对训练样本、500 张初赛测试图及 1024×1024 尺寸。
-- 尚未验证：真实 B4 GPU 构图、训练吞吐、验证集 mIoU、初赛平台分数。完成相应实测前，不把这些项目标记为结果。
+- 已完成真实 SegFormer-B4 GPU 冒烟测试：10 次训练迭代、70 张临时验证图、验证指标计算和最佳权重保存均成功。该临时划分不代表正式验证集，尚未得到正式 mIoU 或初赛平台分数。
 
 ## 服务器目录约定
 
@@ -77,7 +77,7 @@ aic-uav train configs/segformer_b4_aic.py --work-dir /root/autodl-tmp/aic_worksp
 aic-uav train configs/segformer_b4_aic.py --work-dir /root/autodl-tmp/aic_workspace/checkpoints/<编号>_<记号>_segformer_b4
 ```
 
-配置使用单卡 batch size 1、AMP、梯度累积 4 步、AdamW、类别加权交叉熵 + 0.5 Lovász-Softmax、120000 次迭代。周期权重最多保留 1 个，另保存最佳 mIoU 权重。
+配置使用单卡 batch size 1、AMP、梯度累积 4 步、AdamW、交叉熵 + 0.5 Lovász-Softmax、120000 次迭代。周期权重最多保留 1 个，另保存最佳 mIoU 权重。
 
 选择真实最佳权重，批量预测到 `predictions/`：
 
