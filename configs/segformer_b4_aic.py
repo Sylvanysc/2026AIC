@@ -2,7 +2,7 @@
 
 crop_size = (1024, 1024)
 data_root = "/root/autodl-tmp/aic_data"
-work_dir = "/root/autodl-tmp/aic_work_dirs/segformer_b4"
+work_dir = "/root/autodl-tmp/aic_workspace/checkpoints/segformer_b4"
 
 classes = (
     "background",
@@ -119,14 +119,22 @@ train_dataloader = dict(
     num_workers=8,
     persistent_workers=True,
     sampler=dict(type="InfiniteSampler", shuffle=True),
-    dataset=dict(**dataset, ann_file="splits/train.txt", pipeline=train_pipeline),
+    dataset=dict(
+        **dataset,
+        ann_file="/root/autodl-tmp/aic_workspace/splits/train.txt",
+        pipeline=train_pipeline,
+    ),
 )
 val_dataloader = dict(
     batch_size=1,
     num_workers=4,
     persistent_workers=True,
     sampler=dict(type="DefaultSampler", shuffle=False),
-    dataset=dict(**dataset, ann_file="splits/val.txt", pipeline=val_pipeline),
+    dataset=dict(
+        **dataset,
+        ann_file="/root/autodl-tmp/aic_workspace/splits/val.txt",
+        pipeline=val_pipeline,
+    ),
 )
 test_dataloader = val_dataloader
 
@@ -171,7 +179,7 @@ default_hooks = dict(
         interval=2_000,
         save_best="mIoU",
         rule="greater",
-        max_keep_ckpts=3,
+        max_keep_ckpts=1,
     ),
     sampler_seed=dict(type="DistSamplerSeedHook"),
     visualization=dict(type="SegVisualizationHook"),
@@ -188,4 +196,3 @@ log_level = "INFO"
 load_from = None
 resume = False
 randomness = dict(seed=2026, deterministic=False)
-

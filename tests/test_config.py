@@ -36,13 +36,21 @@ def test_config_preserves_label_and_optimization_contract() -> None:
     assert cfg["val_evaluator"]["iou_metrics"] == ["mIoU"]
 
 
-def test_config_uses_fixed_server_defaults_and_split_lists() -> None:
+def test_config_uses_shared_workspace_paths_and_split_lists() -> None:
     cfg = runpy.run_path(CONFIG)
     train = cfg["train_dataloader"]["dataset"]
     val = cfg["val_dataloader"]["dataset"]
 
     assert cfg["data_root"] == "/root/autodl-tmp/aic_data"
-    assert cfg["work_dir"] == "/root/autodl-tmp/aic_work_dirs/segformer_b4"
-    assert train["ann_file"] == "splits/train.txt"
-    assert val["ann_file"] == "splits/val.txt"
+    assert cfg["work_dir"] == "/root/autodl-tmp/aic_workspace/checkpoints/segformer_b4"
+    assert train["ann_file"] == "/root/autodl-tmp/aic_workspace/splits/train.txt"
+    assert val["ann_file"] == "/root/autodl-tmp/aic_workspace/splits/val.txt"
     assert train["img_suffix"] == train["seg_map_suffix"] == ".png"
+
+
+def test_config_keeps_only_best_and_latest_periodic_checkpoint() -> None:
+    cfg = runpy.run_path(CONFIG)
+    checkpoint = cfg["default_hooks"]["checkpoint"]
+
+    assert checkpoint["save_best"] == "mIoU"
+    assert checkpoint["max_keep_ckpts"] == 1
