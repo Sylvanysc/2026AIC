@@ -8,6 +8,15 @@ import pytest
 
 from aic_uav.cli import main
 
+TESTED_COMMANDS = {
+    "validate-data",
+    "make-split",
+    "train",
+    "predict",
+    "validate-submission",
+    "package",
+}
+
 
 class FakeTensor:
     def __init__(self, array: np.ndarray) -> None:
