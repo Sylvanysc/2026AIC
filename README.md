@@ -1,4 +1,4 @@
-# 2026 AIC 无人机航拍语义分割
+# 2026 Vision
 
 精简的单模型 SegFormer-B4 方案，覆盖数据校验、共享 Train/Val 划分校验、训练、推理、提交校验和 ZIP 打包。模型训练由 MMSegmentation 1.2.2 / MMEngine 0.10.7 执行，比赛特定逻辑集中在 `aic_uav` 小包中。
 
