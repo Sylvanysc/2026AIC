@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from aic_uav.dataset import validate_test_data, validate_training_data
+from uav_seg.dataset import validate_test_data, validate_training_data
 
 
 def test_validate_training_data_reports_matching_pairs(training_tree: Path):

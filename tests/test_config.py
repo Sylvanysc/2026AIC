@@ -2,9 +2,9 @@ import runpy
 import tomllib
 from pathlib import Path
 
-from aic_uav.labels import CLASS_NAMES
+from uav_seg.labels import CLASS_NAMES
 
-CONFIG = Path(__file__).parents[1] / "configs" / "segformer_b4_aic.py"
+CONFIG = Path(__file__).parents[1] / "configs" / "segformer_b4_uav.py"
 PYPROJECT = Path(__file__).parents[1] / "pyproject.toml"
 
 
@@ -39,15 +39,26 @@ def test_config_preserves_label_and_optimization_contract() -> None:
     assert cfg["val_evaluator"]["iou_metrics"] == ["mIoU"]
 
 
-def test_config_uses_shared_workspace_paths_and_split_lists() -> None:
+def test_config_exposes_unlabelled_inference_pipeline() -> None:
+    cfg = runpy.run_path(CONFIG)
+
+    assert [step["type"] for step in cfg["test_pipeline"]] == [
+        "LoadImageFromFile",
+        "PackSegInputs",
+    ]
+
+
+def test_config_uses_environment_driven_paths_and_split_lists() -> None:
     cfg = runpy.run_path(CONFIG)
     train = cfg["train_dataloader"]["dataset"]
     val = cfg["val_dataloader"]["dataset"]
 
-    assert cfg["data_root"] == "/root/autodl-tmp/aic_data"
-    assert cfg["work_dir"] == "/root/autodl-tmp/aic_workspace/checkpoints/segformer_b4"
-    assert train["ann_file"] == "/root/autodl-tmp/aic_workspace/splits/train.txt"
-    assert val["ann_file"] == "/root/autodl-tmp/aic_workspace/splits/val.txt"
+    assert cfg["data_root"] == "{{$UAV_SEG_DATA_ROOT:data}}"
+    assert cfg["workspace_root"] == "{{$UAV_SEG_WORKSPACE_ROOT:.}}"
+    assert cfg["split_root"] == "{{$UAV_SEG_SPLIT_ROOT:splits}}"
+    assert cfg["work_dir"] == cfg["workspace_root"] + "/work_dirs/segformer_b4"
+    assert train["ann_file"] == cfg["split_root"] + "/train.txt"
+    assert val["ann_file"] == cfg["split_root"] + "/val.txt"
     assert train["img_suffix"] == train["seg_map_suffix"] == ".png"
 
 

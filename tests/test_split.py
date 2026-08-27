@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from aic_uav.split import make_split, validate_split
+from uav_seg.split import make_split, validate_split
 
 
 def test_make_split_is_disjoint_complete_and_deterministic(

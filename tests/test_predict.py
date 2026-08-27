@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -5,7 +6,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from aic_uav.predict import predict_directory
+from uav_seg.predict import predict_directory
 
 
 class FakeTensor:
@@ -62,6 +63,40 @@ def test_predict_directory_restores_raw_ids_and_writes_l_png(
         assert image.mode == "L"
         assert image.size == (16, 16)
         assert set(np.asarray(image).ravel()) == {1, 8}
+
+
+@pytest.mark.parametrize("initial_value", [None, "yes"])
+def test_predict_directory_scopes_trusted_checkpoint_compatibility(
+    test_images: Path,
+    tmp_path: Path,
+    monkeypatch,
+    initial_value: str | None,
+) -> None:
+    config, checkpoint = _model_files(tmp_path)
+    variable = "TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD"
+    if initial_value is None:
+        monkeypatch.delenv(variable, raising=False)
+    else:
+        monkeypatch.setenv(variable, initial_value)
+    observed: list[str | None] = []
+
+    def init_model(*_args, **_kwargs):
+        observed.append(os.environ.get(variable))
+        return object()
+
+    predict_directory(
+        config,
+        checkpoint,
+        test_images,
+        tmp_path / "predictions",
+        init_model_fn=init_model,
+        inference_model_fn=lambda _model, _path: _result(
+            np.zeros((1, 16, 16), dtype=np.uint8)
+        ),
+    )
+
+    assert observed == ["1"]
+    assert os.environ.get(variable) == initial_value
 
 
 def test_predict_directory_rejects_missing_checkpoint(

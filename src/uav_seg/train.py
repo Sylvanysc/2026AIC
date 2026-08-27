@@ -1,5 +1,6 @@
 """Thin MMEngine training launcher."""
 
+import os
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
@@ -22,4 +23,13 @@ def run_training(
     if cfg_options:
         cfg.merge_from_dict(dict(cfg_options))
     runner = (runner_factory or Runner.from_cfg)(cfg)
-    return runner.train()
+    variable = "TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD"
+    previous = os.environ.get(variable)
+    os.environ[variable] = "1"
+    try:
+        return runner.train()
+    finally:
+        if previous is None:
+            os.environ.pop(variable, None)
+        else:
+            os.environ[variable] = previous

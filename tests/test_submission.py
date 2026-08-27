@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from aic_uav.submission import package_submission, validate_submission
+from uav_seg.submission import package_submission, validate_submission
 
 
 @pytest.fixture

@@ -1,4 +1,4 @@
-"""Strict validation for AIC training and test image directories."""
+"""Strict validation for uavseg training and test image directories."""
 
 from dataclasses import dataclass
 from pathlib import Path

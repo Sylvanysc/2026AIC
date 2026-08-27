@@ -3,9 +3,9 @@ requires = ["setuptools>=75"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "aic-uav"
+name = "uav-seg"
 version = "0.1.0"
-description = "Tested AIC 2026 UAV semantic-segmentation workflow"
+description = "Tested UAV semantic-segmentation workflow"
 requires-python = ">=3.12"
 dependencies = [
   "numpy>=2.0,<3",
@@ -27,7 +27,7 @@ framework = [
 ]
 
 [project.scripts]
-aic-uav = "aic_uav.cli:main"
+uav-seg = "uav_seg.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

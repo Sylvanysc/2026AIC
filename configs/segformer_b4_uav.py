@@ -1,8 +1,10 @@
-"""Standalone MMSegmentation 1.2.2 config for the AIC UAV dataset."""
+"""Standalone MMSegmentation 1.2.2 config for the uavseg UAV dataset."""
 
 crop_size = (1024, 1024)
-data_root = "/root/autodl-tmp/aic_data"
-work_dir = "/root/autodl-tmp/aic_workspace/checkpoints/segformer_b4"
+data_root = "{{$UAV_SEG_DATA_ROOT:data}}"
+workspace_root = "{{$UAV_SEG_WORKSPACE_ROOT:.}}"
+split_root = "{{$UAV_SEG_SPLIT_ROOT:splits}}"
+work_dir = workspace_root + "/work_dirs/segformer_b4"
 
 classes = (
     "background",
@@ -10,7 +12,7 @@ classes = (
     "road",
     "water",
     "barren",
-    "forest",
+    "vegetation",
     "agricultural",
     "vehicle",
 )
@@ -103,6 +105,10 @@ val_pipeline = [
     dict(type="LoadAnnotations", reduce_zero_label=True),
     dict(type="PackSegInputs"),
 ]
+test_pipeline = [
+    dict(type="LoadImageFromFile"),
+    dict(type="PackSegInputs"),
+]
 dataset = dict(
     type="BaseSegDataset",
     data_root=data_root,
@@ -119,7 +125,7 @@ train_dataloader = dict(
     sampler=dict(type="InfiniteSampler", shuffle=True),
     dataset=dict(
         **dataset,
-        ann_file="/root/autodl-tmp/aic_workspace/splits/train.txt",
+        ann_file=split_root + "/train.txt",
         pipeline=train_pipeline,
     ),
 )
@@ -130,7 +136,7 @@ val_dataloader = dict(
     sampler=dict(type="DefaultSampler", shuffle=False),
     dataset=dict(
         **dataset,
-        ann_file="/root/autodl-tmp/aic_workspace/splits/val.txt",
+        ann_file=split_root + "/val.txt",
         pipeline=val_pipeline,
     ),
 )

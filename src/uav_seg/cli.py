@@ -4,7 +4,7 @@ import argparse
 from collections.abc import Sequence
 
 from .dataset import validate_test_data, validate_training_data
-from .predict import predict_directory
+from .predict import predict_directory, predict_directory_tta
 from .split import make_split, validate_split
 from .submission import package_submission, validate_submission
 from .train import run_training
@@ -28,7 +28,7 @@ def _smoke_iterations(value: str) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="aic-uav")
+    parser = argparse.ArgumentParser(prog="uav-seg")
     commands = parser.add_subparsers(dest="command", required=True)
 
     validate = commands.add_parser("validate-data")
@@ -60,6 +60,13 @@ def build_parser() -> argparse.ArgumentParser:
     predict.add_argument("image_dir")
     predict.add_argument("output_dir")
     predict.add_argument("--device", default="cuda:0")
+
+    predict_tta = commands.add_parser("predict-tta")
+    predict_tta.add_argument("config")
+    predict_tta.add_argument("checkpoint")
+    predict_tta.add_argument("image_dir")
+    predict_tta.add_argument("output_dir")
+    predict_tta.add_argument("--device", default="cuda:0")
 
     check = commands.add_parser("validate-submission")
     check.add_argument("test_dir")
@@ -111,6 +118,14 @@ def _dispatch(args: argparse.Namespace) -> object:
         return run_training(args.config, options)
     if args.command == "predict":
         return predict_directory(
+            args.config,
+            args.checkpoint,
+            args.image_dir,
+            args.output_dir,
+            device=args.device,
+        )
+    if args.command == "predict-tta":
+        return predict_directory_tta(
             args.config,
             args.checkpoint,
             args.image_dir,

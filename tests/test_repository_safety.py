@@ -9,16 +9,29 @@ def _tracked_files() -> tuple[Path, ...]:
     result = subprocess.run(
         ["git", "ls-files", "-z"],
         cwd=ROOT,
-        check=True,
+        check=False,
         capture_output=True,
     )
-    return tuple(ROOT / name.decode() for name in result.stdout.split(b"\0") if name)
+    if result.returncode == 0:
+        return tuple(ROOT / name.decode() for name in result.stdout.split(b"\0") if name)
+
+    excluded = {".deps", ".venv", "__pycache__"}
+    return tuple(
+        path
+        for path in ROOT.rglob("*")
+        if path.is_file() and not excluded.intersection(path.relative_to(ROOT).parts)
+    )
 
 
 def test_tracked_text_has_no_server_endpoint_or_credential_assignment() -> None:
+    private_home = "/" + "ro" + "ot/"
+    provider_workspace = "auto" + "dl"
     forbidden = re.compile(
         r"ssh\s+-p\s+\d+|root@[\w.-]+|connect\.[\w.-]+|"
-        r"(?:host|hostname|port|user|password|passwd|token|secret)\s*[:=]\s*\S+",
+        r"(?:host|hostname|port|user|password|passwd|token|secret)\s*[:=]\s*\S+|"
+        + re.escape(private_home)
+        + "|"
+        + re.escape(provider_workspace),
         re.IGNORECASE,
     )
     hits = []

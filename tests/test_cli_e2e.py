@@ -6,7 +6,7 @@ from zipfile import ZipFile
 import numpy as np
 import pytest
 
-from aic_uav.cli import main
+from uav_seg.cli import main
 
 TESTED_COMMANDS = {
     "validate-data",
@@ -147,13 +147,13 @@ def test_train_subcommand_merges_options_and_calls_runner(
                 "train",
                 str(config_path),
                 "--work-dir",
-                "/tmp/aic-work",
+                "/tmp/uavseg-work",
                 "--resume",
             ]
         )
         == 0
     )
-    assert trained == [{"work_dir": "/tmp/aic-work", "resume": True}]
+    assert trained == [{"work_dir": "/tmp/uavseg-work", "resume": True}]
 
     assert (
         main(
@@ -161,7 +161,7 @@ def test_train_subcommand_merges_options_and_calls_runner(
                 "train",
                 str(config_path),
                 "--work-dir",
-                "/tmp/aic-smoke",
+                "/tmp/uavseg-smoke",
                 "--smoke-iters",
                 "10",
             ]
@@ -169,7 +169,7 @@ def test_train_subcommand_merges_options_and_calls_runner(
         == 0
     )
     assert trained[1] == {
-        "work_dir": "/tmp/aic-smoke",
+        "work_dir": "/tmp/uavseg-smoke",
         "train_cfg.max_iters": 10,
         "train_cfg.val_interval": 10,
         "default_hooks.checkpoint.interval": 10,

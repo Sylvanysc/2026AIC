@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from aic_uav.labels import to_internal, to_submission
+from uav_seg.labels import to_internal, to_submission
 
 
 def test_label_round_trip_preserves_valid_classes_and_ignores_zero():
