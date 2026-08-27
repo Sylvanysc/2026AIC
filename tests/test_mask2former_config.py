@@ -11,7 +11,9 @@ CLOSEDSET_CONFIG = PROJECT / "configs" / "mask2former_swin_b_uav_closedset.py"
 PYPROJECT = PROJECT / "pyproject.toml"
 
 
-def test_mask2former_uses_full_swin_b_and_official_decoder_shape() -> None:
+def test_mask2former_uses_full_swin_b_and_official_decoder_shape(monkeypatch) -> None:
+    # The checkpoint is environment-overridable, so assert the built-in default.
+    monkeypatch.delenv("UAV_SEG_SWIN_CHECKPOINT", raising=False)
     cfg = Config.fromfile(CONFIG, import_custom_modules=False)
     backbone = cfg.model.backbone
     head = cfg.model.decode_head
@@ -53,7 +55,8 @@ def test_mask2former_preserves_labels_and_memory_budget() -> None:
     assert cfg.train_cfg.max_iters == 120_000
 
 
-def test_closedset_mask2former_loads_only_compatible_checkpoint() -> None:
+def test_closedset_mask2former_loads_only_compatible_checkpoint(monkeypatch) -> None:
+    monkeypatch.delenv("UAV_SEG_MASK2FORMER_CHECKPOINT", raising=False)
     cfg = Config.fromfile(CLOSEDSET_CONFIG, import_custom_modules=False)
 
     assert cfg.load_from == "checkpoints/mask2former_swin_b_best.pth"
