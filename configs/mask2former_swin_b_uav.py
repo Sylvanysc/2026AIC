@@ -221,11 +221,13 @@ custom_keys.update(
         for stage_id in range(len(depths) - 1)
     }
 )
+# Mask2Former trains in fp32, matching the official recipe. Half precision is
+# not a usable alternative here: fp16 produces NaN mask losses and NaN gradient
+# norms, and mmcv 2.1.0 ships no BFloat16 `ms_deform_attn_forward_cuda` kernel.
 optim_wrapper = dict(
     _delete_=True,
-    type="AmpOptimWrapper",
+    type="OptimWrapper",
     accumulative_counts=4,
-    loss_scale="dynamic",
     optimizer=dict(
         type="AdamW",
         lr=2.5e-5,

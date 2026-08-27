@@ -45,15 +45,24 @@ Install framework dependencies only in an environment with a compatible PyTorch 
 python -m pip install -e ".[framework]"
 ```
 
-Mask2Former additionally requires MMDetection and the compiled MMCV operators. Install an `mmcv==2.1.0` wheel built for the exact PyTorch/CUDA stack before installing the project extra; a generic PyPI install is not sufficient when it lacks `mmcv._ext`.
+Mask2Former additionally requires MMDetection and the compiled MMCV operators. No prebuilt `mmcv==2.1.0` wheel exists for recent PyTorch releases, so it must be compiled from source against the exact PyTorch/CUDA stack; a plain PyPI install yields `mmcv-lite`, which lacks `mmcv._ext`.
 
 ```bash
-python -m pip install /path/to/compatible/mmcv-2.1.0-wheel.whl
+export CUDA_HOME=/usr/local/cuda-12.8
+export MMCV_WITH_OPS=1 FORCE_CUDA=1
+export TORCH_CUDA_ARCH_LIST="8.9"   # match the target GPU
+python -m pip install "setuptools<81" wheel ninja   # mmcv 2.1.0 setup.py needs pkg_resources
+python -m pip wheel "mmcv==2.1.0" --no-binary mmcv --no-deps --no-build-isolation -w wheels
+python -m pip install wheels/mmcv-2.1.0-*.whl
 python -m pip install -e ".[framework,mask2former]"
 python -m uav_seg.framework configs/mask2former_swin_b_uav.py
 ```
 
-The preflight command must print `framework_runtime: valid`. The inspected target training environment currently lacks MMDetection and loadable compiled MMCV operators, so it must be repaired before a Mask2Former smoke test or training run. The training launcher performs the same check before constructing a runner.
+Keep exactly one OpenCV distribution installed. MMDetection may pull in `opencv-python` 5.x alongside an existing `opencv-python-headless` 4.x; pin both environments to the same 4.x headless build.
+
+The preflight command must print `framework_runtime: valid`. The training launcher performs the same check before constructing a runner.
+
+Verified on the target environment: mmcv 2.1.0 compiled from source against PyTorch 2.8.0+cu128 on an RTX 4090 (`sm_89`), after which the preflight passes and the full test suite reports 73 passed.
 
 ## Private runtime configuration
 
@@ -113,7 +122,11 @@ This continuation intentionally uses `load_from` with `resume=False`: model weig
 
 ## Mask2Former + Swin-B workflow
 
-The Mask2Former configuration keeps the official Swin-B topology and Mask2Former decoder, while limiting per-device memory with a 1024×1024 batch size of 1, AMP, and four-step gradient accumulation. It is a separate model family: a SegFormer checkpoint is not shape-compatible with it.
+The Mask2Former configuration keeps the official Swin-B topology and Mask2Former decoder, with a 1024×1024 crop, a batch size of 1, and four-step gradient accumulation. It is a separate model family: a SegFormer checkpoint is not shape-compatible with it.
+
+It trains in fp32, matching the official recipe. Half precision was measured and rejected: with fp16 AMP every logged iteration reported `grad_norm: nan` and some iterations produced NaN mask losses, while bf16 fails outright because mmcv 2.1.0 ships no BFloat16 `ms_deform_attn_forward_cuda` kernel. Measured over 30 iterations on an RTX 4090, fp32 is fully finite (loss 116.7 → 90.8, `grad_norm` 658 → 348) at 0.255 s/iter and ~10.3 GB steady VRAM, against 0.196 s/iter for the unusable fp16 path. The first logged interval peaks near 41.5 GB while cuDNN autotunes, so a large-VRAM device is required at startup even though steady-state use is modest. At 0.255 s/iter the 120,000-iteration schedule takes roughly 8.5 hours.
+
+Download the Swin-B backbone weights once and point `UAV_SEG_SWIN_CHECKPOINT` at the local file. The 361 MB download from `download.openmmlab.com` runs at roughly 1.3 MB/s from the target environment, and letting each run fetch it inline makes startup look like a hang for several minutes.
 
 After the dependency preflight succeeds, run a 10-iteration smoke test on the ordinary source split:
 

@@ -46,7 +46,8 @@ def test_mask2former_preserves_labels_and_memory_budget() -> None:
     assert cfg.val_dataloader.dataset.reduce_zero_label is True
     assert cfg.model.decode_head.ignore_index == 255
     assert cfg.train_dataloader.batch_size == 1
-    assert cfg.optim_wrapper.type == "AmpOptimWrapper"
+    assert cfg.optim_wrapper.type == "OptimWrapper"
+    assert "loss_scale" not in cfg.optim_wrapper
     assert cfg.optim_wrapper.accumulative_counts == 4
     assert cfg.optim_wrapper.paramwise_cfg.custom_keys.backbone.lr_mult == 0.1
     assert cfg.train_cfg.max_iters == 120_000
