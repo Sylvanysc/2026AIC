@@ -116,7 +116,8 @@ def test_train_subcommand_merges_options_and_calls_runner(
 
     class Config(dict):
         @classmethod
-        def fromfile(cls, _path: str):
+        def fromfile(cls, _path: str, **kwargs):
+            assert kwargs == {"import_custom_modules": False}
             return cls()
 
         def merge_from_dict(self, options: dict) -> None:

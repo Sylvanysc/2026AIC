@@ -1,6 +1,6 @@
 # 2026Vision UAV Segmentation
 
-A compact SegFormer-B4 semantic-segmentation workflow built on MMSegmentation 1.2.2 and MMEngine 0.10.7. The `uav-seg` CLI covers data checks, training, inference, submission validation, and ZIP packaging.
+A compact UAV semantic-segmentation workflow built on MMSegmentation 1.2.2 and MMEngine 0.10.7. It keeps the tested SegFormer-B4 baseline and adds a resource-conscious Mask2Former + Swin-B training path. The `uav-seg` CLI covers data checks, training, inference, submission validation, and ZIP packaging.
 
 ## Scope and labels
 
@@ -45,6 +45,16 @@ Install framework dependencies only in an environment with a compatible PyTorch 
 python -m pip install -e ".[framework]"
 ```
 
+Mask2Former additionally requires MMDetection and the compiled MMCV operators. Install an `mmcv==2.1.0` wheel built for the exact PyTorch/CUDA stack before installing the project extra; a generic PyPI install is not sufficient when it lacks `mmcv._ext`.
+
+```bash
+python -m pip install /path/to/compatible/mmcv-2.1.0-wheel.whl
+python -m pip install -e ".[framework,mask2former]"
+python -m uav_seg.framework configs/mask2former_swin_b_uav.py
+```
+
+The preflight command must print `framework_runtime: valid`. The inspected target training environment currently lacks MMDetection and loadable compiled MMCV operators, so it must be repaired before a Mask2Former smoke test or training run. The training launcher performs the same check before constructing a runner.
+
 ## Private runtime configuration
 
 The repository contains no machine-specific paths or credentials. Export private locations in the shell that launches training or inference:
@@ -55,6 +65,8 @@ export UAV_SEG_WORKSPACE_ROOT=/path/to/workspace
 export UAV_SEG_SPLIT_ROOT=/path/to/splits
 export UAV_SEG_BETA_CHECKPOINT=/path/to/beta-checkpoint.pth
 export UAV_SEG_CONTINUE_CHECKPOINT=/path/to/closedset-best-checkpoint.pth
+export UAV_SEG_SWIN_CHECKPOINT=/path/to/swin-base-pretrained.pth
+export UAV_SEG_MASK2FORMER_CHECKPOINT=/path/to/mask2former-best-checkpoint.pth
 ```
 
 Expected closed-set layout:
@@ -98,6 +110,30 @@ uav-seg train configs/segformer_b4_uav_02_beta_closedset_continue.py --work-dir 
 ```
 
 This continuation intentionally uses `load_from` with `resume=False`: model weights are loaded, while the exhausted optimizer and scheduler states are not resumed.
+
+## Mask2Former + Swin-B workflow
+
+The Mask2Former configuration keeps the official Swin-B topology and Mask2Former decoder, while limiting per-device memory with a 1024×1024 batch size of 1, AMP, and four-step gradient accumulation. It is a separate model family: a SegFormer checkpoint is not shape-compatible with it.
+
+After the dependency preflight succeeds, run a 10-iteration smoke test on the ordinary source split:
+
+```bash
+uav-seg train configs/mask2former_swin_b_uav.py --work-dir work_dirs/mask2former_smoke --smoke-iters 10
+```
+
+Run the full Mask2Former + Swin-B training schedule:
+
+```bash
+uav-seg train configs/mask2former_swin_b_uav.py --work-dir work_dirs/mask2former_swin_b
+```
+
+Select the best compatible Mask2Former checkpoint, export it as `UAV_SEG_MASK2FORMER_CHECKPOINT`, and only then run the 500-image closed-set adaptation:
+
+```bash
+uav-seg train configs/mask2former_swin_b_uav_closedset.py --work-dir work_dirs/mask2former_swin_b_closedset
+```
+
+The closed-set stage uses `load_from` with `resume=False`, a fresh low-learning-rate schedule, and the existing `02_beta_train.txt` split. It must not load `UAV_SEG_BETA_CHECKPOINT` or any other SegFormer checkpoint.
 
 Generate predictions with an explicitly selected checkpoint:
 

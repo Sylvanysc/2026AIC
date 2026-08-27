@@ -25,6 +25,9 @@ framework = [
   "torch==2.8.0",
   "torchvision==0.23.0",
 ]
+mask2former = [
+  "mmdet==3.3.0",
+]
 
 [project.scripts]
 uav-seg = "uav_seg.cli:main"

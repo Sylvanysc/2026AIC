@@ -21,7 +21,12 @@ def test_every_documented_uavseg_command_is_parsed_and_e2e_covered() -> None:
         documented.add(parsed.command)
 
     assert documented == TESTED_COMMANDS
-    assert sum(command.startswith("uav-seg train ") for command in commands) == 3
+    train_commands = [
+        command for command in commands if command.startswith("uav-seg train ")
+    ]
+    assert len(train_commands) >= 5
+    assert any("mask2former_swin_b_uav.py" in command for command in train_commands)
+    assert any("mask2former_swin_b_uav_closedset.py" in command for command in train_commands)
 
 
 def test_readme_uses_generic_environment_driven_paths() -> None:
@@ -34,6 +39,7 @@ def test_readme_uses_generic_environment_driven_paths() -> None:
     assert "UAV_SEG_SPLIT_ROOT" in readme
     assert "UAV_SEG_BETA_CHECKPOINT" in readme
     assert "UAV_SEG_CONTINUE_CHECKPOINT" in readme
+    assert "UAV_SEG_MASK2FORMER_CHECKPOINT" in readme
     assert "--smoke-iters 10" in readme
     assert "uav-seg make-split " not in readme
     assert private_home not in readme

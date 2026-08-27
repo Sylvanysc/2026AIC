@@ -18,8 +18,9 @@ def test_run_training_loads_merges_and_trains_once(
 
     class RecordingConfig(dict):
         @classmethod
-        def fromfile(cls, path: str):
+        def fromfile(cls, path: str, **kwargs):
             loaded.append(path)
+            assert kwargs == {"import_custom_modules": False}
             return cls(work_dir="original")
 
         def merge_from_dict(self, options: dict) -> None:
@@ -75,7 +76,8 @@ def test_run_training_scopes_trusted_checkpoint_compatibility(
 
     class RecordingConfig(dict):
         @classmethod
-        def fromfile(cls, _path: str):
+        def fromfile(cls, _path: str, **kwargs):
+            assert kwargs == {"import_custom_modules": False}
             return cls()
 
     class RecordingRunner:
@@ -94,3 +96,34 @@ def test_run_training_scopes_trusted_checkpoint_compatibility(
 
     assert observed == ["1"]
     assert os.environ.get(variable) == initial_value
+
+
+def test_run_training_preflight_fails_before_runner_construction(
+    tmp_path: Path, monkeypatch
+) -> None:
+    config_path = tmp_path / "mask2former.py"
+    config_path.touch()
+
+    class RecordingConfig(dict):
+        @classmethod
+        def fromfile(cls, _path: str, **kwargs):
+            assert kwargs == {"import_custom_modules": False}
+            return cls(custom_imports={"imports": ["mmdet.models"]})
+
+    runner_module = ModuleType("mmengine.runner")
+    runner_module.Runner = object
+    config_module = ModuleType("mmengine.config")
+    config_module.Config = RecordingConfig
+    monkeypatch.setitem(sys.modules, "mmengine", ModuleType("mmengine"))
+    monkeypatch.setitem(sys.modules, "mmengine.config", config_module)
+    monkeypatch.setitem(sys.modules, "mmengine.runner", runner_module)
+    monkeypatch.setattr(
+        "uav_seg.train.ensure_config_runtime",
+        lambda _cfg: (_ for _ in ()).throw(RuntimeError("missing compiled ops")),
+    )
+
+    with pytest.raises(RuntimeError, match="missing compiled ops"):
+        run_training(
+            config_path,
+            runner_factory=lambda _cfg: pytest.fail("runner must not be constructed"),
+        )

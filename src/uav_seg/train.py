@@ -5,6 +5,8 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
+from .framework import ensure_config_runtime
+
 
 def run_training(
     config_path: str | Path,
@@ -19,9 +21,14 @@ def run_training(
     from mmengine.config import Config
     from mmengine.runner import Runner
 
-    cfg = Config.fromfile(str(config_path))
+    cfg = Config.fromfile(str(config_path), import_custom_modules=False)
     if cfg_options:
         cfg.merge_from_dict(dict(cfg_options))
+    ensure_config_runtime(cfg)
+    if cfg.get("custom_imports"):
+        from mmengine.utils import import_modules_from_strings
+
+        import_modules_from_strings(**cfg["custom_imports"])
     runner = (runner_factory or Runner.from_cfg)(cfg)
     variable = "TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD"
     previous = os.environ.get(variable)
