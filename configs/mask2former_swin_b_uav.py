@@ -14,11 +14,7 @@ work_dir = workspace_root + "/work_dirs/mask2former_swin_b"
 crop_size = (1024, 1024)
 num_classes = 8
 depths = [2, 2, 18, 2]
-pretrained = (
-    "{{$UAV_SEG_SWIN_CHECKPOINT:"
-    "https://download.openmmlab.com/mmsegmentation/v0.5/pretrain/swin/"
-    "swin_base_patch4_window12_384_20220317-55b0104a.pth}}"
-)
+pretrained = "{{$UAV_SEG_SWIN_CHECKPOINT:https://download.openmmlab.com/mmsegmentation/v0.5/pretrain/swin/swin_base_patch4_window12_384_20220317-55b0104a.pth}}"
 
 data_preprocessor = dict(
     type="SegDataPreProcessor",

@@ -5,10 +5,7 @@ _base_ = "./mask2former_swin_b_uav.py"
 data_root = "{{$UAV_SEG_DATA_ROOT:data}}"
 workspace_root = "{{$UAV_SEG_WORKSPACE_ROOT:.}}"
 split_root = "{{$UAV_SEG_SPLIT_ROOT:splits}}"
-checkpoint = (
-    "{{$UAV_SEG_MASK2FORMER_CHECKPOINT:"
-    "checkpoints/mask2former_swin_b_best.pth}}"
-)
+checkpoint = "{{$UAV_SEG_MASK2FORMER_CHECKPOINT:checkpoints/mask2former_swin_b_best.pth}}"
 ann_file = split_root + "/02_beta_train.txt"
 work_dir = workspace_root + "/work_dirs/mask2former_swin_b_closedset"
 

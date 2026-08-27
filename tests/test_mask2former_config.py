@@ -24,6 +24,8 @@ def test_mask2former_uses_full_swin_b_and_official_decoder_shape() -> None:
         "swin_base_patch4_window12_384_20220317-55b0104a.pth"
         in backbone.init_cfg.checkpoint
     )
+    assert backbone.init_cfg.checkpoint.startswith("https://")
+    assert "{{$" not in backbone.init_cfg.checkpoint
     assert head.type == "Mask2FormerHead"
     assert head.num_classes == len(CLASS_NAMES) == 8
     assert head.num_queries == 100
@@ -53,7 +55,7 @@ def test_mask2former_preserves_labels_and_memory_budget() -> None:
 def test_closedset_mask2former_loads_only_compatible_checkpoint() -> None:
     cfg = Config.fromfile(CLOSEDSET_CONFIG, import_custom_modules=False)
 
-    assert "UAV_SEG_MASK2FORMER_CHECKPOINT" in cfg.load_from
+    assert cfg.load_from == "checkpoints/mask2former_swin_b_best.pth"
     assert "UAV_SEG_BETA_CHECKPOINT" not in cfg.load_from
     assert cfg.resume is False
     assert cfg.train_dataloader.dataset.ann_file.endswith("/02_beta_train.txt")
@@ -61,6 +63,18 @@ def test_closedset_mask2former_loads_only_compatible_checkpoint() -> None:
     assert cfg.optim_wrapper.optimizer.lr == 4e-6
     assert cfg.train_cfg.max_iters == 12_000
     assert cfg.train_cfg.val_interval == 500
+
+
+def test_mask2former_checkpoint_environment_overrides_are_resolved(monkeypatch) -> None:
+    swin_checkpoint = "/models/swin-base.pth"
+    model_checkpoint = "/models/mask2former.pth"
+    monkeypatch.setenv("UAV_SEG_SWIN_CHECKPOINT", swin_checkpoint)
+    monkeypatch.setenv("UAV_SEG_MASK2FORMER_CHECKPOINT", model_checkpoint)
+
+    cfg = Config.fromfile(CLOSEDSET_CONFIG, import_custom_modules=False)
+
+    assert cfg.model.backbone.init_cfg.checkpoint == swin_checkpoint
+    assert cfg.load_from == model_checkpoint
 
 
 def test_mask2former_extra_pins_mmdetection() -> None:
