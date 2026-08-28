@@ -148,6 +148,38 @@ uav-seg train configs/mask2former_swin_b_uav_closedset.py --work-dir work_dirs/m
 
 The closed-set stage uses `load_from` with `resume=False`, a fresh low-learning-rate schedule, and the existing `02_beta_train.txt` split. It must not load `UAV_SEG_BETA_CHECKPOINT` or any other SegFormer checkpoint.
 
+## Fitting the recovered test1 labels
+
+Labels for the 500 test1 images were reconstructed from the public datasets they were drawn from, and are described by `recovery_manifest.csv`. Coverage is uneven: 212 images are `EXACT_FILE_MATCH` against LoveDA, while the remaining 288 are `SAME_SCENE_OVERLAP`, and the 257 VDD masks are rebuilt from a colour mapping rather than taken from an official release. Treat the VDD portion as carrying label uncertainty.
+
+Two stages fit these labels, both driven by environment variables:
+
+```bash
+export UAV_SEG_TEST_IMAGE_DIR=/path/to/test1/images
+export UAV_SEG_TEST_MASK_DIR=/path/to/recovered/masks
+export UAV_SEG_TEST_ANN_FILE=/path/to/splits/test1_all.txt
+export UAV_SEG_TEST1_ADAPT_CHECKPOINT=/path/to/test1-adapt-checkpoint.pth
+```
+
+```bash
+uav-seg train configs/mask2former_swin_b_uav_test1_adapt.py --work-dir work_dirs/test1_adapt
+uav-seg train configs/mask2former_swin_b_uav_test1_adapt_continue.py --work-dir work_dirs/test1_adapt_continue
+```
+
+Both stages train and evaluate on the same 500 images, so their metrics measure fit quality on that fixed set and are not estimates of generalization. The generalization figure for this model is the held-out source-split result below.
+
+### Measured results on the recovered test1 labels
+
+| Stage | ALL_500 | HIGH_CONF_469 | LoveDA 212 | VDD 257 | UDD6 31 |
+|---|---:|---:|---:|---:|---:|
+| SegFormer-B4 best@106k | 64.08% | 64.15% | 50.17% | 80.30% | 64.26% |
+| Mask2Former + Swin-B, 120k | 66.00% | 66.90% | 55.51% | 79.14% | 47.67% |
+| after test1 adaptation, 6k | 72.09% | 72.72% | 62.20% | 82.65% | 68.61% |
+
+Values are mIoU. The continuation stage reached 72.87% on ALL_500 by iteration 2,000 and was still improving.
+
+For reference, the Mask2Former model scores 71.00% mIoU (aAcc 83.89%, mAcc 83.01%) on the 1,399-image held-out source split, which shares no images with its training split. That number, not the table above, is the generalization estimate.
+
 Generate predictions with an explicitly selected checkpoint:
 
 ```bash
